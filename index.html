@@ -12351,7 +12351,8 @@ const FREE = (() => {
     return { sofa: ['bz249', 'bzch', 'bzchL', 'bzcS', 'bzcD', 'bamC1', 'bamC2', 'bamA', 'bamB', 'bam2'].map(at).find(Boolean) || bam1W() || at('arc260') || null, ot: at('bamOt'), bamK: ['bam2', 'bam1'].find(k => at(k)) || null, lounger: at('rl'), chair: (() => { const w = pieces.find(o => ['casa', 'shushi', 'skClub', 'mfChair', 'swGreen', 'swStripe', 'swFloral'].includes(o.userData.free.k) && o.visible && o.position.x > 7.9 && o.position.z < 5.3); if (!w) return null;   // in the living room (v102zf)
         return { x: w.position.x, z: w.position.z, a: w.rotation.y + (['shushi', 'skClub', 'mfChair', 'swStripe'].includes(w.userData.free.k) ? Math.PI : 0), obj: w }; })(),
       sofa2: (() => { const m = pieces.filter(o => o.userData.free.k === 'bam1' && o.visible); return m.length > 1 ? m.sort((p, q) => p.position.z - q.position.z).slice(1).map(w => ({ x: w.position.x, z: w.position.z, a: w.rotation.y, obj: w }))[0] : null; })(),
-      rug: ['tidt', 'srug'].map(at).find(Boolean) || null, table: ['nordic', 'burl', 'burlpill', 'burlpill90', 'burlpill80', 'bamboo', 'hyacinth', 'teak'].map(at).find(Boolean) || null }; };
+      rug: ['tidt', 'srug'].map(at).find(Boolean) || null, cloud: ['bthm180s', 'bthm180'].map(at).find(Boolean) || null,   // v102zzz158
+      day: (() => { const k = ['bcDay170', 'bcDay160'].find(k => at(k)); return k ? Object.assign(at(k), { L: k === 'bcDay170' ? 1.7 : 1.6 }) : null; })(), ctab: ['archM', 'arch3', 'archMS', 'archS'].map(at).find(Boolean) || null, table: ['nordic', 'burl', 'burlpill', 'burlpill90', 'burlpill80', 'bamboo', 'hyacinth', 'teak'].map(at).find(Boolean) || null }; };
   const ppl = () => { if (typeof placeLivPeople === 'function') placeLivPeople(); };
   function hideOwn() {
     if (!on) return;
@@ -12935,6 +12936,26 @@ function placeLivPeople() {
   const off = (s, sx, sy) => ({ x: s.x + sx * Math.cos(s.a) + sy * Math.sin(s.a), z: s.z - sx * Math.sin(s.a) + sy * Math.cos(s.a) });
   const dad = livP[1];
   [livP[0], livP[2]].forEach(o => { o.visible = false; });
+  // v102zzz158 (free page): the cloud sofa facing the glass + the window daybed - dad on the sofa's kitchen half, mum
+  // cross-legged on its study-wall half (or in a chair if one stands), the 9-year-old half-lying along the daybed with his
+  // back on its bolster, the 2-year-old at the small coffee table on the side away from the sofa, facing it
+  if (src.cloud) {
+    const c = src.cloud, top = (o, p) => seatTopAt(o.obj, p.x, p.z) || 0.42;
+    const d = off(c, -0.45, 0.15); dad.visible = true; dad.position.set(d.x, top(c, d) - 0.42, d.z); dad.rotation.y = c.a;
+    const seat = src.lounger || src.chair;
+    if (seat) { const f = src.lounger ? 0.05 : 0.02, x = seat.x + f * Math.sin(seat.a), z = seat.z + f * Math.cos(seat.a), t = seatTopAt(seat.obj, x, z) || 0.42;
+      mumCross.visible = true; mumCross.position.set(x, t - 0.42, z); mumCross.rotation.y = seat.a; }
+    else { const m = off(c, 0.42, 0.12); mumCross.visible = true; mumCross.position.set(m.x, top(c, m) - 0.42, m.z); mumCross.rotation.y = c.a; }
+    if (src.day) { const y = src.day, L = y.L || 1.7, t0 = top(y, off(y, 0, 0)); let inB = false, fx = -L / 2 + 0.23;
+      for (let x = -L / 2 + 0.01; x < 0; x += 0.01) { const h = top(y, off(y, x, 0)); if (h > t0 + 0.05) inB = true; else if (inB) { fx = x; break; } }   // the bolster's front edge
+      const k = off(y, fx + 0.2, 0); kidSprawl.visible = true; kidSprawl.position.set(k.x, top(y, k) + 0.075 * FAM.kid[0] / 1.7, k.z); kidSprawl.rotation.y = y.a + Math.PI / 2; }
+    else { kidSprawl.visible = false; const k = off(c, 0, 0.12); livP[2].visible = true; livP[2].position.set(k.x, top(c, k) - 0.42, k.z); livP[2].rotation.y = c.a; }
+    const tb = src.ctab || src.table;
+    if (tb) { const ux = tb.x - c.x, uz = tb.z - c.z, n = Math.hypot(ux, uz) || 1, sz = new THREE.Box3().setFromObject(tb.obj).getSize(new THREE.Vector3()), r = Math.max(sz.x, sz.z) / 2 + 0.2;
+      babyL.visible = true; babyL.position.set(tb.x + ux / n * r, 0, tb.z + uz / n * r); babyL.rotation.y = Math.atan2(-ux, -uz); }
+    else babyL.visible = false;
+    return;
+  }
   // the bamboo modules (2026-10-30): the seat faces local +z with the back on -z; dad on the window half in front of the
   // bolsters, the 9-year-old half-lying on the backless module, her back to the wall and her legs along it (no module:
   // she sits at the other end)
