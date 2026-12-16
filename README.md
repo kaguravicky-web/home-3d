@@ -9,4 +9,5 @@
 | `lighting.html` | 灯光 |
 | `walk.html` | 动线漫游 |
 | `mobile.html` | 手机预览 |
+| `measure.html` | 现场量尺寸清单（手机上填，数字只存在手机里） |
 | `main-design/` | **主设计最新源文件和构建脚本（2026-10-27，未发布）**，接手请先读 [main-design/HANDOVER.md](main-design/HANDOVER.md) |

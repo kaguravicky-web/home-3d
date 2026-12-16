@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>C2 - 量尺寸</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<style>
+:root{color-scheme:light;--bg:#f3f4f1;--surface:#fcfcfb;--sunk:#eaece7;--ink:#141c18;--ink-2:#4b5651;--muted:#69726d;--line:#dde1dc;--line-2:#c3c9c2;--accent:#1d5a48;--accent-soft:#e1ece7;--est-bg:#f6e4a8;--est-ink:#5a4200;--good:#006300;--good-bg:#dff0df;--bad:#b3261e;--bad-bg:#fae2df}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1312;--surface:#1a1a19;--sunk:#232826;--ink:#eef1ee;--ink-2:#c3cbc6;--muted:#99a29d;--line:#2c3331;--line-2:#3d4542;--accent:#7cc9ad;--accent-soft:#1e2e28;--est-bg:#4a3b0c;--est-ink:#f3da8a;--good:#4cc46a;--good-bg:#16301e;--bad:#f2897e;--bad-bg:#3b1c19}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:26px;line-height:1.25;margin:0}
+h2{font-size:16px;margin:0}
+p{margin:0}
+.lede{font-size:14px;color:var(--ink-2)}
+.seg{display:inline-flex;gap:3px;padding:3px;background:var(--sunk);border-radius:10px;flex:none}
+button{font:inherit;cursor:pointer;color:inherit}
+.seg button{font-size:14px;border:0;background:transparent;color:var(--ink-2);min-height:38px;padding:4px 14px;border-radius:8px}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:700}
+button:focus-visible,input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.status{font-size:14px;font-weight:500;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:8px 12px}
+.status.off{color:var(--est-ink);background:var(--est-bg)}
+.bar{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;z-index:2;margin-inline:-16px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar button,.copy button{font-size:14px;flex:none;min-height:44px;padding:6px 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.bar button.done{background:var(--good-bg);border-color:transparent;color:var(--good)}
+.bar .must{font-weight:700;color:var(--accent);border-color:var(--accent)}
+.bar .must[aria-pressed=true]{background:var(--accent);color:var(--surface)}
+#list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.room{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;scroll-margin-top:72px}
+.room>h2{padding:12px 16px;background:var(--sunk);border-bottom:1px solid var(--line)}
+.note{font-size:13px;color:var(--ink-2);padding:10px 16px}
+.mi{display:grid;gap:8px;padding:14px 16px;border-top:1px solid var(--line)}
+.room>h2+.mi{border-top:0}
+.q{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;font-weight:700;align-items:baseline}
+.n{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:var(--sunk);color:var(--ink-2);font-size:12px}
+.mi.ok .n{background:var(--good);color:var(--surface)}
+.tag{display:inline-block;font-size:11px;font-weight:700;line-height:1.6;color:var(--bad);background:var(--bad-bg);border-radius:4px;padding:0 6px;vertical-align:1px}
+.how{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.plan,.hit{font-size:13px;color:var(--ink-2)}
+.g{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(var(--n),minmax(0,1fr));gap:6px 8px;align-items:center}
+.g .h{font-size:12px;color:var(--muted);text-align:center}
+.g .r{font-size:13px;line-height:1.4;color:var(--ink-2)}
+.f{display:flex;flex-wrap:wrap;gap:8px 14px}
+.f label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line-2);border-radius:8px;padding:6px 10px;min-height:44px;min-width:0}
+input{text-align:right;font-variant-numeric:tabular-nums}
+.f input{width:5.5em}.g input{width:100%}
+textarea{width:100%;resize:vertical;line-height:1.5;display:block}
+.res{display:flex;flex-wrap:wrap;gap:6px}.res:empty{display:none}
+.res span{font-size:13px;font-weight:700;border-radius:4px;padding:2px 8px;background:var(--sunk);color:var(--ink-2)}
+.res .ok{background:var(--good-bg);color:var(--good)}.res .warn{background:var(--est-bg);color:var(--est-ink)}.res .bad{background:var(--bad-bg);color:var(--bad)}.res .info{background:var(--accent-soft);color:var(--accent)}
+.only .mi:not(.must){display:none}
+.copy{display:grid;gap:10px;justify-items:start;font-size:14px;color:var(--ink-2)}
+.copy button{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:700;font-size:15px;padding-inline:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top"><h1 id="h1">C2 - 量尺寸</h1><div class="seg" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">EN</button></div></header>
+<p class="lede" id="lede"></p>
+<p class="status" id="status" role="status"></p>
+<nav class="bar" id="bar"></nav>
+<div id="list"></div>
+<div class="copy"><button type="button" id="copy"></button><span id="msg" role="status"></span><textarea id="plain" rows="8" readonly hidden></textarea></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var lang = "zh", KEY = "c2-measure-v1", MV = {}, must = false, canSave = true, ITEMS = [];
+  try { if (localStorage.getItem(KEY + "-lang") === "en") lang = "en"; must = localStorage.getItem(KEY + "-must") === "1"; MV = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { canSave = false; }
+  function t(v) { return Array.isArray(v) ? v[lang === "en" ? 1 : 0] : v; }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function r1(n) { return String(Math.round(n * 10) / 10); }
+  function num(s) { if (s == null) return null; var x = parseFloat(String(s).replace(/[，,]/g, ".")); return isFinite(x) ? x : null; }
+  var MEAS_LEDE = ["单位都是 cm，边量边填，数字自动存在这台手机上，没信号也能填。标「必量」的是要定做、还没下单或者你特别要的，时间不够就先量这些。「图纸」是 3D 模型和开发商图纸上的数，可能差 15 左右，以现场为准。",
+                   "All in cm. Fill in as you go; the values are kept on this phone, with or without a signal. “Must” marks what is made to order, not bought yet, or specially asked for: do these first if time is short. “Plan” is the figure from the 3D model and the developer's drawings, which can be about 15 off; the site wins."];
+  // shared pieces
+  var C_BOX = [{ k: "w", l: ["内宽", "Width"] }, { k: "d", l: ["内深", "Depth"] }, { k: "h", l: ["可用高", "Height"] }];
+  var C_OUT = [{ k: "w", l: ["宽", "Width"] }, { k: "d", l: ["厚", "Depth"] }, { k: "h", l: ["高", "Height"] }];
+  function sockCols(z, e) { return [{ k: "h", l: ["离地", "Up"] }, { k: "x", l: [z, e] }, { k: "n", l: ["几孔", "Outlets"] }]; }
+  var C_WIN = [{ k: "1", l: ["上 / 左", "Top / left"] }, { k: "2", l: ["中", "Middle"] }, { k: "3", l: ["下 / 右", "Bottom / right"] }];
+  function paneRows() {
+    var out = [];
+    [["a", "左格", "Left pane"], ["b", "中格", "Middle pane"], ["c", "右格", "Right pane"]].forEach(function (p) {
+      out.push({ k: p[0] + "w", l: [p[1] + " 宽", p[2] + ", width"] }, { k: p[0] + "h", l: [p[1] + " 高", p[2] + ", height"] });
+    });
+    return out;
+  }
+  var ONE_WIN = [{ k: "aw", l: ["宽", "Width"] }, { k: "ah", l: ["高（地面到梁底）", "Height (floor to beam)"] }];
+  function three(v, k) { var a = [v[k + "1"], v[k + "2"], v[k + "3"]].filter(function (x) { return x != null; }); return a.length ? a : null; }
+  function winJudge(names) {
+    return function (v) {
+      var zh = [], en = [];
+      names.forEach(function (n) {
+        var w = three(v, n[0] + "w"), h = three(v, n[0] + "h"), z = [], e = [];
+        if (w) { z.push("最窄 " + r1(Math.min.apply(null, w))); e.push("narrowest " + r1(Math.min.apply(null, w))); }
+        if (h) { z.push("最矮 " + r1(Math.min.apply(null, h))); e.push("shortest " + r1(Math.min.apply(null, h))); }
+        if (z.length) { zh.push(n[1] + z.join("、")); en.push(n[2] + e.join(", ")); }
+      });
+      return zh.length ? ["info", zh.join("；"), en.join("; ")] : null;
+    };
+  }
+  var PANES = [["a", "左格", "left: "], ["b", "中格", "middle: "], ["c", "右格", "right: "]];
+  var WIN_HOW = ["宽量上、中、下三处，高量左、中、右三处，量框里面", "width at top, middle and bottom, height at left, middle and right, inside the frame"];
+  function slotJudge(v) {
+    if (v.s == null) return null;
+    if (v.s >= 8) return ["ok", "槽够深，帘子可以装进槽里", "Deep enough: the blind goes in the slot"];
+    if (v.s >= 5) return ["info", "蜂巢帘（头轨 4–5）装得进；木百叶先问店家头轨多厚", "Honeycomb (head rail 4–5) fits; ask the shop about a wood blind's head rail"];
+    return ["warn", "槽太浅，帘子装在梁的正面", "Too shallow: the blind goes on the beam's face"];
+  }
+  function handleJudge(v) {
+    var j = slotJudge(v), z = j ? [j[1]] : [], e = j ? [j[2]] : [];
+    if (v.c != null) {
+      if (v.c >= 5) { z.push("把手前面够深，帘子也能装在每格框里"); e.push("Deep enough in front of the handle to mount inside each pane too"); }
+      else { z.push("把手前面只剩 " + r1(v.c) + "，帘子别装在框里"); e.push("Only " + r1(v.c) + " in front of the handle: don't mount inside the frame"); }
+    }
+    return z.length ? [j && j[0] === "warn" ? "warn" : "info", z.join("；"), e.join("; ")] : null;
+  }
+  var F_HANDLE = [{ k: "a", l: ["把手离地", "Handle height"] }, { k: "c", l: ["把手前面还剩", "Left in front of it"] }, { k: "s", l: ["窗顶槽深", "Ceiling slot depth"] }, { k: "b", l: ["梁底离地", "Beam underside height"] }];
+  var HANDLE_HOW = ["把手前面：从把手最前面量到窗框朝屋里的那一面。窗顶槽深：从窗框量到梁", "in front: from the handle's front to the room-side face of the frame. Slot: from the window frame to the beam"];
+  var F_SLOT = [{ k: "s", l: ["窗顶槽深", "Ceiling slot depth"] }, { k: "b", l: ["梁底离地", "Beam underside height"] }];
+  // IKEA UPPDATERA trays are 32x50 and 20x50 (5 high): the widest row of them that fits
+  function trayFit(w) { var best = [0, 0, 0]; for (var a = 0; a * 32 <= w; a++) for (var b = 0; a * 32 + b * 20 <= w; b++) { var s = a * 32 + b * 20; if (s > best[0]) best = [s, a, b]; } return best; }
+  function drawerJudge(v) {
+    var zh = [], en = [], warn = 0;
+    for (var i = 1; i <= 6; i++) {
+      var w = v[i + "w"], d = v[i + "d"], h = v[i + "h"];
+      if (w == null || d == null) continue;
+      if (d < 50 || w < 20 || (h != null && h < 5)) { warn = 1; zh.push(i + " 号宜家放不进，买可伸缩的"); en.push("no. " + i + ": IKEA won't fit, buy expandable"); continue; }
+      var f = trayFit(w), p = [];
+      if (f[1]) p.push(f[1] + "×32 cm"); if (f[2]) p.push(f[2] + "×20 cm");
+      zh.push(i + " 号：宜家 " + p.join("、").replace(/(\d+)×(\d+) cm/g, "$2 宽的 $1 个") + "，空 " + r1(w - f[0])); en.push("no. " + i + ": IKEA " + p.join(" + ") + ", " + r1(w - f[0]) + " spare");
+    }
+    return zh.length ? [warn ? "warn" : "ok", zh.join("；"), en.join("; ")] : null;
+  }
+  var DRAWERS = [1, 2, 3, 4, 5, 6].map(function (n) { return { k: String(n), l: [n + " 号抽屉", "Drawer " + n] }; });
+  var MEMO_WHICH = ["哪个是哪个，比如：1 号 = 炉子左边最上面", "which is which, e.g. no. 1 = top one left of the hob"];
+  var F_OPEN = [{ k: "o", l: ["推拉门打开后的开口宽", "Clear opening with the door slid open"] }];
+  var WARD_HIT = ["收纳箱要从开口进去，所以按开口宽买，别按内宽买。", "Boxes go in through the opening, so buy to the opening, not the inside width."];
+  function leftJudge(need, okAt, badAt, zh, en) {
+    return function (v) { if (v.a == null) return null; var g = r1(v.a - need);
+      return [v.a - need >= okAt ? "ok" : v.a - need >= badAt ? "warn" : "bad", zh.replace("{g}", g), en.replace("{g}", g)]; };
+  }
+
+  var MEAS = [
+    { id: "home", chip: ["出门前", "Before"], room: ["出门前，先在现在的家量", "Before you go: measure at home"],
+      note: ["玄关柜还没做，里面要装这些东西。", "The hall cabinet is not built yet and has to hold these."],
+      items: [
+        { id: "hb", must: 1, q: ["三个高尔夫球包", "The three golf bags"], how: ["厚量最鼓的地方，连口袋一起", "depth at the fattest point, pockets included"],
+          g: { cols: C_OUT, rows: [{ k: "1", l: ["大人 1", "Adult 1"] }, { k: "2", l: ["大人 2", "Adult 2"] }, { k: "3", l: ["孩子", "Child"] }] },
+          model: ["球包柜里面约 94 宽、36 深", "inside the golf cupboard: about 94 wide, 36 deep"],
+          hit: ["放不进就让木匠把柜子做深一点。", "If they don't fit, ask the carpenter for a deeper cupboard."],
+          judge: function (v) { var d = [v["1d"], v["2d"], v["3d"]].filter(function (x) { return x != null; }), w = [v["1w"], v["2w"], v["3w"]].filter(function (x) { return x != null; });
+            if (!d.length && w.length < 3) return null; var z = [], e = [], bad = 0;
+            if (d.length) { var m = Math.max.apply(null, d); if (m > 36) { bad = 1; z.push("最厚 " + r1(m) + "，超过柜子内深 36"); e.push("thickest " + r1(m) + ", over the 36 inside depth"); } else { z.push("最厚 " + r1(m) + "，放得进"); e.push("thickest " + r1(m) + ", fits"); } }
+            if (w.length === 3) { var s = w[0] + w[1] + w[2]; if (s > 94) { bad = 1; z.push("三个并排 " + r1(s) + "，超过 94"); e.push("side by side " + r1(s) + ", over 94"); } else { z.push("三个并排 " + r1(s) + "，放得下"); e.push("side by side " + r1(s) + ", fits"); } }
+            return [bad ? "warn" : "ok", z.join("；"), e.join("; ")]; } },
+        { id: "ho", q: ["放高柜的东西", "Things for the tall cupboard"], loose: 1,
+          g: { cols: C_OUT, rows: [{ k: "1", l: ["熨衣板（收起来）", "Ironing board, folded"] }, { k: "2", l: ["吸尘器", "Vacuum"] }, { k: "3", l: ["最大的行李箱", "Largest suitcase"] }] },
+          model: ["高柜里面约 53 宽、71 深", "inside the tall cupboard: about 53 wide, 71 deep"] },
+        { id: "ha", q: ["放厨房台面的电器", "Appliances for the kitchen counter"], loose: 1,
+          g: { cols: C_OUT, rows: [{ k: "1", l: ["电饭锅", "Rice cooker"] }, { k: "2", l: ["热水壶", "Kettle"] }, { k: "3", l: ["其他", "Other"] }] },
+          hit: ["到厨房对照台面到吊柜底的高度；电饭锅、热水壶上面要留空散蒸汽。", "Compare with the gap under the wall cupboards; leave room above for steam."] },
+        { id: "hm", q: ["主卧床垫", "Master mattress"], f: [{ k: "w", l: ["宽", "Width"] }, { k: "l", l: ["长", "Length"] }, { k: "h", l: ["厚", "Thick"] }],
+          model: ["180 × 200", "180 × 200"], hit: ["床架已经买了 180×200。", "The frame is bought at 180×200."],
+          judge: function (v) { if (v.w == null || v.l == null) return null; return v.w > 182 || v.l > 202 ? ["warn", "比床架大，到货前先跟店家说", "Larger than the frame: tell the shop before it ships"] : ["ok", "跟床架配得上", "Matches the frame"]; } }
+      ] },
+    { id: "route", chip: ["送货", "Delivery"], room: ["电梯、大门、房门", "Lift, front door, room doors"],
+      note: ["要进来的大件：沙发 180×100×80、餐桌岩板 160×80、主卧床板、躺凳 170×60。", "Big pieces coming in: sofa 180×100×80, stone table top 160×80, master bed boards, daybed 170×60."],
+      items: [
+        { id: "d1", must: 1, q: ["电梯", "Lift"], f: [{ k: "dw", l: ["门宽", "Door width"] }, { k: "dh", l: ["门高", "Door height"] }, { k: "l", l: ["里面深", "Car depth"] }, { k: "w", l: ["里面宽", "Car width"] }, { k: "h", l: ["里面高", "Car height"] }],
+          hit: ["有货梯就量货梯。", "Measure the service lift if there is one."] },
+        { id: "d2", must: 1, q: ["大门的净宽和净高", "Front door: clear width and height"], how: ["门开到底，量门扇到对面门框", "door fully open, from the leaf to the opposite frame"], f: [{ k: "w", l: ["宽", "Width"] }, { k: "h", l: ["高", "Height"] }],
+          hit: ["沙发高 80，侧过来进门要 82 以上。", "The sofa is 80 high; on its side it needs 82 or more."],
+          judge: function (v) { if (v.w == null) return null; return v.w >= 82 ? ["ok", "沙发侧过来进得了门", "The sofa gets in on its side"] : ["bad", "沙发整件进不了门，要店家做成可拆的", "The sofa won't get in whole: ask for one that comes apart"]; } },
+        { id: "d3", q: ["三间房门的净宽", "Room doors: clear width"], f: [{ k: "kw", l: ["孩子房", "Kids"] }, { k: "sw", l: ["书房", "Study"] }, { k: "mw", l: ["主卧", "Master"] }],
+          hit: ["床板、书桌（180 长）要过得去。", "The bed boards and the 180 desk have to get through."] },
+        { id: "d4", q: ["走廊最窄的地方", "Narrowest point of the corridor"], f: [{ k: "a" }], hit: ["看长件转不转得过弯。", "Shows whether long pieces can turn."] }
+      ] },
+    { id: "hall", chip: ["玄关", "Hall"], room: ["玄关", "Hall"],
+      note: ["左墙做柜子：靠餐厅是球包柜（98.5 长、40 深），靠大门是高柜（57 长、75 深）。木匠会自己复量，这里先看跟图纸差多少。", "Cabinets on the left wall: golf cupboard at the dining end (98.5 long, 40 deep), tall cupboard at the door end (57 long, 75 deep). The carpenter measures again; this shows how far the plan is off."],
+      items: [
+        { id: "e1", must: 1, q: ["左墙长度", "Left wall length"], how: ["从餐厅那头的墙角，量到开发商的电箱柜", "from the corner at the dining end to the developer's DB cupboard"], model: ["155.5", "155.5"], mv: 155.5, f: [{ k: "a" }],
+          judge: function (v) { if (v.a == null) return null; var d = v.a - 155.5; return Math.abs(d) <= 1 ? ["ok", "跟图纸对得上", "Matches the plan"] : ["warn", "告诉木匠总长改成 " + r1(v.a), "Tell the carpenter the total is " + r1(v.a)]; } },
+        { id: "e2", must: 1, q: ["左墙那边的层高", "Ceiling height along the left wall"], f: [{ k: "a", l: ["餐厅那头", "Dining end"] }, { k: "b", l: ["中间", "Middle"] }, { k: "c", l: ["大门那头", "Door end"] }],
+          model: ["280", "280"], hit: ["柜子做到顶，按最矮的做。", "The cabinet goes to the ceiling: use the lowest."],
+          judge: function (v) { var a = [v.a, v.b, v.c].filter(function (x) { return x != null; }); if (!a.length) return null; var m = Math.min.apply(null, a); return ["info", "最矮 " + r1(m), "Lowest " + r1(m)]; } },
+        { id: "e3", q: ["左墙到对面墙", "Left wall to the opposite wall"], model: ["约 231", "about 231"], mv: 231, f: [{ k: "a" }],
+          judge: leftJudge(75, 120, 100, "高柜 75 深，走道剩 {g}", "With the 75-deep cupboard, {g} is left to walk") },
+        { id: "e4", q: ["电箱柜里面", "Inside the DB cupboard"], f: [{ k: "w", l: ["宽", "Width"] }, { k: "d", l: ["深", "Depth"] }, { k: "h", l: ["高", "Height"] }, { k: "n", l: ["插座几孔", "Outlets"], u: ["", ""] }],
+          hit: ["放路由器；高柜里的吸尘器插座也从这里接电。", "The router goes here, and the tall cupboard's vacuum socket is fed from here."] }
+      ] },
+    { id: "kitchen", chip: ["厨房", "Kitchen"], room: ["厨房", "Kitchen"],
+      items: [
+        { id: "t1", must: 1, loose: 1, q: ["抽屉", "Drawers"], how: ["拉到底，量里面底部的宽和深；高量到上面会碰到的东西，避开滑轨和螺丝", "open fully; width and depth at the bottom inside; height up to whatever is above, clear of runners and screws"],
+          g: { cols: C_BOX, rows: DRAWERS }, memo: MEMO_WHICH,
+          hit: ["宜家 UPPDATERA 分隔盘是 32×50 和 20×50，高 5；内深不到 50 就放不进。买别的分隔，宽和深各减 0.5–1。", "IKEA UPPDATERA trays are 32×50 and 20×50, 5 high; under 50 inside depth they don't fit. For other organisers take 0.5–1 off each way."],
+          judge: drawerJudge },
+        { id: "t2", q: ["台面和吊柜", "Counter and wall cupboards"], f: [{ k: "c", l: ["台面离地", "Counter height"] }, { k: "g", l: ["台面到吊柜底", "Counter to cupboard"] }, { k: "w", l: ["吊柜内宽", "Cupboard width"] }, { k: "d", l: ["吊柜内深", "Cupboard depth"] }, { k: "h", l: ["每层高", "Shelf height"] }],
+          model: ["台面 90，到吊柜底 60", "counter 90, 60 up to the cupboard"], memo: ["隔板能不能调高低？", "Can the shelves be moved?"] },
+        { id: "t3", must: 1, loose: 1, q: ["台面上的插座", "Counter sockets"], g: { cols: [{ k: "h", l: ["离台面", "Above counter"] }, { k: "x", l: ["离墙角", "From corner"] }, { k: "n", l: ["几孔", "Outlets"] }], rows: [1, 2, 3, 4].map(function (n) { return { k: String(n), l: [n + " 号", "No. " + n] }; }) },
+          memo: ["哪个靠炉子、哪个靠水槽", "which is by the hob, which by the sink"] },
+        { id: "t4", q: ["水槽下面的柜子", "Cupboard under the sink"], how: ["避开水管量", "clear of the pipes"], f: [{ k: "w", l: ["宽", "Width"] }, { k: "d", l: ["深", "Depth"] }, { k: "h", l: ["高", "Height"] }],
+          hit: ["放垃圾桶、清洁剂。", "For the bin and cleaners."] }
+      ] },
+    { id: "dining", chip: ["餐厅", "Dining"], room: ["餐厅", "Dining"],
+      items: [
+        { id: "n1", must: 1, q: ["天花上的灯位", "Ceiling light point"], f: [{ k: "a", l: ["离厕所那面墙", "From the bathroom wall"] }, { k: "b", l: ["层高", "Ceiling height"] }], model: ["离墙约 170，层高 280", "about 170 from the wall, ceiling 280"],
+          hit: ["餐桌 160×80，跟吊灯对齐摆。", "The 160×80 table lines up with the pendant."],
+          judge: function (v) { var z = [], e = []; if (v.a != null) { z.push("桌子对准灯，桌头离墙 " + r1(v.a - 80)); e.push("table centred on the light: its end is " + r1(v.a - 80) + " from the wall"); }
+            if (v.b != null) { z.push("灯罩底离桌面 75 的话，从天花垂下 " + r1(v.b - 150)); e.push("with the shade 75 above the table it hangs " + r1(v.b - 150) + " from the ceiling"); }
+            return z.length ? ["info", z.join("；"), e.join("; ")] : null; } },
+        { id: "n2", loose: 1, q: ["餐厅插座", "Dining sockets"], g: { cols: sockCols("离走廊墙角", "From corner"), rows: [{ k: "1", l: ["厕所那面墙（图纸离墙角约 92）", "Bathroom wall (plan: about 92)"] }, { k: "2", l: ["另一个", "Another"] }] } }
+      ] },
+    { id: "living", chip: ["客厅", "Living"], room: ["客厅和阳台", "Living room and balcony"],
+      note: ["沙发 180×100 背靠窗放，要定做，还没下单。躺凳 170×60 已经买了，放在沙发对面。", "The 180×100 sofa backs onto the window; made to order, not ordered yet. The 170×60 daybed is bought and faces it."],
+      items: [
+        { id: "l2", must: 1, q: ["沙发那一段：书房墙踢脚线到阳台门扇的边", "The sofa's stretch: study-wall skirting to the balcony door leaf"], how: ["贴着玻璃量，门关着；看清楚哪一扇是进出阳台的", "along the glass with the door shut; check which leaf is the way out"], model: ["178", "178"], mv: 178, f: [{ k: "a" }],
+          hit: ["沙发最长 = 量出来的数减 3，不然会压到门。", "Longest sofa = this minus 3, or it overlaps the door."],
+          judge: function (v) { if (v.a == null) return null; var m = Math.floor((v.a - 3) / 5) * 5; if (m >= 180) return ["ok", "沙发 180 放得下，空 " + r1(v.a - 180), "The 180 sofa fits, " + r1(v.a - 180) + " spare"];
+            if (m >= 165) return ["warn", "沙发改做 " + m, "Make the sofa " + m]; return ["bad", "只放得下 " + m + "，先别下单，跟我商量", "Only " + m + " fits: don't order yet, talk to me first"]; } },
+        { id: "l3", q: ["窗玻璃到书房墙外角", "Window glass to the study wall's outer corner"], model: ["约 330", "about 330"], mv: 330, f: [{ k: "a" }],
+          judge: leftJudge(306, 9, 0, "沙发、茶几、躺凳摆完还剩 {g}", "{g} left after sofa, tables and daybed") },
+        { id: "l1", q: ["客厅左右墙净宽", "Living room width, wall to wall"], model: ["约 270", "about 270"], mv: 270, f: [{ k: "a" }], judge: leftJudge(180, 85, 75, "沙发旁边留 {g} 去阳台", "{g} beside the sofa to reach the balcony") },
+        { id: "lw", must: 1, q: ["客厅阳台门：装白色百叶", "Living-room balcony door: white blinds"], how: ["宽量上、中、下三处，高量左、中、右三处", "width at top, middle and bottom; height at left, middle and right"], g: { cols: C_WIN, rows: ONE_WIN }, model: ["宽 270.5，高约 262–266", "270.5 wide, about 262–266 high"], judge: winJudge([["a", "", ""]]) },
+        { id: "ls", must: 1, q: ["阳台门顶上那条槽", "The slot above the balcony door"], how: ["从门框量到梁", "from the door frame to the beam"], f: F_SLOT, model: ["别家业主量到约 8", "another owner measured about 8"], judge: slotJudge },
+        { id: "l6", must: 1, loose: 1, q: ["客厅插座", "Living-room sockets"], g: { cols: sockCols("离玻璃", "From glass"), rows: [{ k: "1", l: ["书房那面墙（图纸约 179）", "Study wall (plan: about 179)"] }, { k: "2", l: ["对面墙靠窗（约 28）", "Opposite wall by the window (28)"] }, { k: "3", l: ["对面墙电视位（约 272）", "Opposite wall, TV point (272)"] }, { k: "4", l: ["走廊口墙角", "Corridor corner"] }] },
+          memo: ["网口、电视口在哪", "where the data and TV points are"] },
+        { id: "lz", q: ["客厅阳台外沿（卷帘问价用）", "Balcony edge (for the zipblind quote)"], f: [{ k: "w", l: ["宽", "Width"] }, { k: "h", l: ["高", "Height"] }, { k: "d", l: ["阳台进深", "Balcony depth"] }], model: ["约 270 × 266", "about 270 × 266"], hit: ["进深用来看推车、滑板车放不放得下。", "The depth shows whether the stroller and scooters fit."] }
+      ] },
+    { id: "kids", chip: ["孩子房", "Kids"], room: ["孩子房", "Kids' room"],
+      note: ["两张 90×200 的床已经买了，床头靠窗，一左一右贴墙，床面约 46 高。左右是站在门口、脸朝窗看的。", "Two 90×200 beds are bought: heads to the window, one on each side wall, tops about 46 high. Left and right as seen from the door, facing the window."],
+      items: [
+        { id: "k1", q: ["左右墙净宽", "Wall to wall"], how: ["在床那个高度量，踢脚线上方", "at bed height, above the skirting"], model: ["244", "244"], mv: 244, f: [{ k: "a" }], judge: leftJudge(180, 55, 45, "两张床中间剩 {g}", "{g} between the two beds") },
+        { id: "k2", q: ["窗那面墙到衣柜门", "Window wall to the wardrobe door"], model: ["284", "284"], mv: 284, f: [{ k: "a" }], judge: leftJudge(205, 70, 60, "床尾到衣柜剩 {g}", "{g} from the bed end to the wardrobe") },
+        { id: "kw", must: 1, q: ["窗户三格（蜂巢帘）", "The three window panes (honeycomb blinds)"], how: WIN_HOW, g: { cols: C_WIN, rows: paneRows() }, model: ["每格约 76 × 255", "each about 76 × 255"], judge: winJudge(PANES) },
+        { id: "k6", must: 1, q: ["窗把手和窗顶的槽", "Window handle and ceiling slot"], how: HANDLE_HOW, f: F_HANDLE, model: ["把手离地约 130，前面约 3.3；槽深别家约 8", "handle about 130 up, 3.3 in front; slot about 8 in another unit"], hit: ["孩子站床上够得到把手，要装带锁的把手或限位器。", "A child standing on the bed can reach the handle: fit a lock or a restrictor."], judge: handleJudge },
+        { id: "k3", q: ["窗户中间那条横框离地", "Height of the window's middle bar"], model: ["108–113", "108–113"], f: [{ k: "a" }], hit: ["床头板还没买，要比横框矮。", "The headboards are not bought yet and must stay below it."],
+          judge: function (v) { if (v.a == null) return null; return ["info", "床头板最高做到 " + r1(v.a - 10), "Headboard no higher than " + r1(v.a - 10)]; } },
+        { id: "k7s", must: 1, loose: 1, q: ["孩子房插座", "Kids' room sockets"], g: { cols: sockCols("离窗", "From window"), rows: [{ k: "1", l: ["左墙靠窗（图纸约 25）", "Left wall by the window (plan: 25)"] }, { k: "2", l: ["左墙床尾（约 227）", "Left wall, bed end (227)"] }, { k: "3", l: ["右墙（约 142）", "Right wall (142)"] }, { k: "4", l: ["另一个", "Another"] }] },
+          hit: ["左墙床尾那个给床下灯带供电。", "The one at the left bed's end feeds the bed light."],
+          judge: function (v) { var z = [], e = []; [["1", "左墙靠窗", "left wall by the window"], ["3", "右墙", "right wall"]].forEach(function (r) { var h = v[r[0] + "h"]; if (h != null && h < 50) { z.push(r[1]); e.push(r[2]); } });
+            return z.length ? ["info", z.join("、") + "会被床挡住", "Hidden behind a bed: " + e.join(", ")] : null; } },
+        { id: "k8b", q: ["房门开到底，门扇离窗那面墙最近多远", "Door fully open: nearest point of the leaf to the window wall"], model: ["约 259", "about 259"], mv: 259, f: [{ k: "a" }], judge: leftJudge(205, 30, 5, "门扇离右边床尾 {g}", "{g} from the door leaf to the right bed's end") },
+        { id: "kc", loose: 1, q: ["孩子房衣柜", "Kids' wardrobe"], g: { cols: [{ k: "w", l: ["内宽", "Width"] }, { k: "d", l: ["内深", "Depth"] }, { k: "h", l: ["挂杆离底", "Rail height"] }], rows: [{ k: "1", l: ["左边", "Left"] }, { k: "2", l: ["右边", "Right"] }] }, f: F_OPEN, model: ["整个衣柜外面 130 宽、65 深", "outside 130 wide, 65 deep"], hit: WARD_HIT },
+        { id: "k9", q: ["踢脚线", "Skirting"], f: [{ k: "a", l: ["厚", "Thick"] }, { k: "b", l: ["高", "High"] }], hit: ["家具靠墙会被顶出来这么多，量一处就够。", "Furniture sits this far off the wall; one spot is enough."] }
+      ] },
+    { id: "study", chip: ["书房", "Study"], room: ["书房", "Study"],
+      note: ["书桌 180×70×75 已经买了，靠右墙（客厅那侧）；床靠左墙。左右是站在门口、脸朝窗看的。", "The 180×70×75 desk is bought and goes on the right wall (living-room side); the bed on the left. Left and right as seen from the door, facing the window."],
+      items: [
+        { id: "s1", must: 1, q: ["左右墙净宽", "Wall to wall"], model: ["244", "244"], mv: 244, f: [{ k: "a" }], hit: ["书房床还没买：宜家 BRIMNES 拉开 168，加书桌 70。", "The study bed is not bought: IKEA BRIMNES opens to 168, plus the 70 desk."], judge: leftJudge(238, 3, 0, "BRIMNES 拉开加书桌，剩 {g}", "BRIMNES open plus the desk leaves {g}") },
+        { id: "s2", q: ["窗那面墙到衣柜门", "Window wall to the wardrobe door"], model: ["284", "284"], mv: 284, f: [{ k: "a" }], judge: leftJudge(205, 70, 60, "床尾到衣柜剩 {g}", "{g} from the bed end to the wardrobe") },
+        { id: "sw", must: 1, q: ["窗户三格（蜂巢帘）", "The three window panes (honeycomb blinds)"], how: WIN_HOW, g: { cols: C_WIN, rows: paneRows() }, model: ["每格约 76 × 255", "each about 76 × 255"], judge: winJudge(PANES) },
+        { id: "s4", must: 1, q: ["窗把手和窗顶的槽", "Window handle and ceiling slot"], how: HANDLE_HOW, f: F_HANDLE, hit: ["跟孩子房一样就填一样的数。", "If it matches the kids' room, enter the same numbers."], judge: handleJudge },
+        { id: "s5", must: 1, loose: 1, q: ["书房插座", "Study sockets"], g: { cols: sockCols("离窗", "From window"), rows: [{ k: "1", l: ["右墙靠窗（图纸约 25）", "Right wall by the window (plan: 25)"] }, { k: "2", l: ["右墙里面，带网口（约 227）", "Right wall, with data (227)"] }, { k: "3", l: ["左墙，带电视口（约 115）", "Left wall, with TV (115)"] }, { k: "4", l: ["另一个", "Another"] }] },
+          judge: function (v) { var z = [], e = []; [["1", "右墙靠窗", "by the window"], ["2", "右墙里面", "further in"]].forEach(function (r) { var h = v[r[0] + "h"]; if (h != null) { z.push(r[1] + (h > 75 ? "在桌面上方" : "在桌面下面")); e.push(r[2] + (h > 75 ? ": above the desk top" : ": below the desk top")); } });
+            return z.length ? ["info", z.join("，"), e.join(", ")] : null; } },
+        { id: "s6", q: ["右墙敲一敲：实心还是空心", "Knock on the right wall: solid or hollow"], text: ["例：靠窗 50 内实心，其他空心", "e.g. solid within 50 of the window, hollow elsewhere"], hit: ["洞洞板书架要在这面墙打孔，空心墙要用另一种膨胀螺丝。", "The wall shelving is screwed here; a hollow wall needs different anchors."] },
+        { id: "sc", loose: 1, q: ["书房衣柜", "Study wardrobe"], g: { cols: [{ k: "w", l: ["内宽", "Width"] }, { k: "d", l: ["内深", "Depth"] }, { k: "h", l: ["挂杆离底", "Rail height"] }], rows: [{ k: "1", l: ["左边", "Left"] }, { k: "2", l: ["右边", "Right"] }] }, f: F_OPEN, hit: WARD_HIT }
+      ] },
+    { id: "master", chip: ["主卧", "Master"], room: ["主卧和阳台", "Master bedroom and balcony"],
+      note: ["床 180×200 已经买了，床头贴墙，电视支架在床尾。", "The 180×200 bed is bought, head against the wall, the TV stand at its foot."],
+      items: [
+        { id: "m1", q: ["床头墙：窗玻璃到衣柜侧板", "Bed wall: window glass to the wardrobe's side panel"], model: ["约 260", "about 260"], mv: 260, f: [{ k: "a" }],
+          judge: function (v) { if (v.a == null) return null; var s = (v.a - 180) / 2; return [s >= 35 ? "ok" : s >= 28 ? "warn" : "bad", "床两边各约 " + r1(s), "About " + r1(s) + " each side of the bed"]; } },
+        { id: "m2", q: ["床头墙到对面墙", "Bed wall to the opposite wall"], model: ["约 260", "about 260"], mv: 260, f: [{ k: "a" }], judge: leftJudge(200, 55, 45, "床尾剩 {g}，电视支架也在这里", "{g} at the bed end, shared with the TV stand") },
+        { id: "mw", must: 1, q: ["主卧阳台门：装百叶或蜂巢帘", "Master balcony door: blinds or honeycomb"], how: ["宽量上、中、下三处，高量左、中、右三处", "width at top, middle and bottom; height at left, middle and right"], g: { cols: C_WIN, rows: ONE_WIN }, model: ["宽 260，高约 262–266", "260 wide, about 262–266 high"], judge: winJudge([["a", "", ""]]) },
+        { id: "ms", must: 1, q: ["阳台门顶上那条槽", "The slot above the balcony door"], how: ["从门框量到梁", "from the door frame to the beam"], f: F_SLOT, judge: slotJudge },
+        { id: "m3s", must: 1, loose: 1, q: ["主卧插座", "Master sockets"], g: { cols: sockCols("离玻璃", "From glass"), rows: [{ k: "1", l: ["床头靠窗（图纸约 20）", "Bed wall by the window (plan: 20)"] }, { k: "2", l: ["床头靠衣柜，带网口（约 238）", "Bed wall by the wardrobe, data (238)"] }, { k: "3", l: ["电视墙（约 131）", "TV wall (131)"] }, { k: "4", l: ["另一个", "Another"] }] },
+          hit: ["床下灯带要插其中一个；以后的挂墙床头板（宽 180、高约 67）别盖住插座。", "The bed light plugs into one of these; the later wall-hung headboard (180 wide, about 67 high) must not cover them."] },
+        { id: "mc", loose: 1, q: ["主卧衣柜", "Master wardrobe"], g: { cols: [{ k: "w", l: ["内宽", "Width"] }, { k: "d", l: ["内深", "Depth"] }, { k: "h", l: ["挂杆离底", "Rail height"] }], rows: [{ k: "1", l: ["左段", "Left"] }, { k: "2", l: ["中段", "Middle"] }, { k: "3", l: ["右段", "Right"] }] }, f: F_OPEN, hit: WARD_HIT },
+        { id: "md", loose: 1, q: ["衣柜里的抽屉", "Drawers in the wardrobe"], g: { cols: C_BOX, rows: DRAWERS.slice(0, 3) }, memo: ["在哪一段；孩子房、书房衣柜的抽屉也写这里", "which section; add the kids' and study wardrobe drawers here too"], hit: ["买内衣袜子分隔盒用，宽和深各减 0.5–1。", "For underwear and sock dividers; take 0.5–1 off each way."] },
+        { id: "mz", q: ["主卧阳台外沿（卷帘问价用）", "Balcony edge (for the zipblind quote)"], f: [{ k: "w", l: ["宽", "Width"] }, { k: "h", l: ["高", "Height"] }, { k: "d", l: ["阳台进深", "Balcony depth"] }], model: ["约 260 × 266", "about 260 × 266"] }
+      ] },
+    { id: "bath", chip: ["浴室", "Baths"], room: ["两间浴室", "Both bathrooms"],
+      items: [
+        { id: "b1", loose: 1, q: ["镜柜和洗手盆下面的柜子", "Mirror cabinets and basin cupboards"], how: ["洗手盆下面避开水管量", "under the basin, clear of the pipes"], g: { cols: [{ k: "w", l: ["内宽", "Width"] }, { k: "d", l: ["内深", "Depth"] }, { k: "h", l: ["每层高", "Shelf height"] }], rows: [{ k: "1", l: ["主卫镜柜", "Master mirror cabinet"] }, { k: "2", l: ["主卫盆下", "Master basin cupboard"] }, { k: "3", l: ["客卫镜柜", "Common mirror cabinet"] }, { k: "4", l: ["客卫盆下", "Common basin cupboard"] }] }, memo: ["有没有抽屉、插座在哪", "any drawers, and where the sockets are"] }
+      ] },
+    { id: "other", chip: ["其他", "Other"], room: ["其他", "Other"],
+      items: [
+        { id: "x2", opt: 1, q: ["餐厅正对大门那面墙（要挂东西的话）", "The dining wall facing the front door (if anything hangs there)"], text: ["上面有没有梁；敲一敲实心还是空心", "any beam above; solid or hollow when knocked"] },
+        { id: "x1", opt: 1, q: ["其他发现", "Anything else"], text: ["柱子、管道、墙不平、哪里有划痕", "columns, pipes, uneven walls, scratches"] }
+      ] }
+  ];
+  MEAS.forEach(function (g) { g.items.forEach(function (it) {
+    ITEMS.push(it); it.nums = [];
+    if (it.g) it.g.rows.forEach(function (r) { it.g.cols.forEach(function (c) { it.nums.push({ k: r.k + c.k, l: [0, 1].map(function (i) { return r.l[i] + " " + c.l[i]; }) }); }); });
+    if (it.f) it.nums = it.nums.concat(it.f);
+  }); });
+  function vals(id) { return MV[id] && typeof MV[id] === "object" ? MV[id] : {}; }
+  function done(it) {
+    var v = vals(it.id);
+    if (it.text) return !!(v.t && v.t.trim());
+    // loose tables: the number of sockets or drawers is a guess, so one full row is enough
+    if (it.loose) return it.g.rows.some(function (r) { return it.g.cols.every(function (c) { return num(v[r.k + c.k]) != null; }); });
+    return it.nums.every(function (f) { return num(v[f.k]) != null; });
+  }
+  function count(items, only) { var d = 0, n = 0; items.forEach(function (it) { if (it.opt || (only && !it.must)) return; n++; if (done(it)) d++; }); return [d, n]; }
+  function status() {
+    var a = count(ITEMS), m = count(ITEMS, 1), el = $("status");
+    el.className = "status" + (canSave ? "" : " off");
+    el.textContent = t(["已量 ", "Measured "]) + a[0] + " / " + a[1] + " · " + t(canSave ? ["数字只存在这台手机的这个浏览器里。量完按最下面的「复制全部」，贴到聊天里给我。", "Kept only in this browser on this phone. When done, use “Copy all” at the bottom and paste it into the chat."]
+      : ["这个浏览器存不了（可能开了无痕模式），请换普通窗口打开。", "This browser can't keep the values (private mode?). Open the page in a normal window."]);
+    $("must").textContent = t(["只看必量 ", "Must only "]) + m[0] + "/" + m[1]; $("must").setAttribute("aria-pressed", String(must)); $("list").classList.toggle("only", must);
+    MEAS.forEach(function (g) {
+      var b = $("chip-" + g.id), c = count(g.items, must), none = must && !g.items.some(function (it) { return it.must; });
+      b.textContent = t(g.chip) + (c[1] ? " " + c[0] + "/" + c[1] : ""); b.classList.toggle("done", c[1] > 0 && c[0] === c[1]);
+      b.hidden = none; $("room-" + g.id).hidden = none;
+    });
+  }
+  function result(it) {
+    var raw = vals(it.id), v = {}, out = [], bad = false;
+    it.nums.forEach(function (f) { v[f.k] = num(raw[f.k]); if (raw[f.k] && v[f.k] == null) bad = true; });
+    if (bad) out.push(["bad", t(["请填数字", "Numbers only"])]);
+    if (it.mv != null && v.a != null) { var d = v.a - it.mv; out.push(["", r1(d) === "0" || r1(d) === "-0" ? t(["跟图纸一样", "Same as the plan"]) : t(["比图纸 ", "vs plan "]) + (d > 0 ? "+" : "−") + r1(Math.abs(d))]); }
+    var j = it.judge ? it.judge(v) : null;
+    if (j) out.push([j[0], lang === "en" ? j[2] : j[1]]);
+    $("res-" + it.id).innerHTML = out.map(function (o) { return '<span class="' + o[0] + '">' + esc(o[1]) + "</span>"; }).join("");
+    $("mi-" + it.id).classList.toggle("ok", done(it));
+  }
+  function build() {
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    $("h1").textContent = t(["C2 - 量尺寸", "C2 - Measuring"]); $("lede").textContent = t(MEAS_LEDE);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
+    $("bar").innerHTML = '<button type="button" class="must" id="must"></button>' + MEAS.map(function (g) { return '<button type="button" id="chip-' + g.id + '" data-room="' + g.id + '"></button>'; }).join("");
+    $("list").innerHTML = MEAS.map(function (g) {
+      var n = 0;
+      return '<section class="room" id="room-' + g.id + '"><h2>' + esc(t(g.room)) + "</h2>" + (g.note ? '<p class="note">' + esc(t(g.note)) + "</p>" : "") + g.items.map(function (it) {
+        var v = vals(it.id); n++;
+        function box(k, l) { return '<input type="text" inputmode="decimal" autocomplete="off" data-id="' + it.id + '" data-k="' + k + '" value="' + esc(v[k] || "") + '" aria-label="' + esc(t(it.q) + (l ? " " + l : "")) + '">'; }
+        return '<div class="mi' + (it.must ? " must" : "") + '" id="mi-' + it.id + '"><div class="q"><span class="n">' + (it.opt ? "+" : n) + "</span><span>" + esc(t(it.q)) + (it.must ? ' <span class="tag">' + esc(t(["必量", "Must"])) + "</span>" : "") +
+          (it.how ? '<span class="how">' + esc(t(it.how)) + "</span>" : "") + "</span></div>" +
+          (it.model ? '<div class="plan">' + esc(t(["图纸：", "Plan: "])) + "<b>" + esc(t(it.model)) + "</b></div>" : "") +
+          (it.g ? '<div class="g" style="--n:' + it.g.cols.length + '"><span></span>' + it.g.cols.map(function (c) { return '<span class="h">' + esc(t(c.l)) + "</span>"; }).join("") +
+            it.g.rows.map(function (r) { return '<span class="r">' + esc(t(r.l)) + "</span>" + it.g.cols.map(function (c) { return box(r.k + c.k, t(r.l) + " " + t(c.l)); }).join(""); }).join("") + "</div>" : "") +
+          (it.f ? '<div class="f">' + it.f.map(function (f) { return "<label>" + (f.l ? "<span>" + esc(t(f.l)) + "</span>" : "") + box(f.k, f.l ? t(f.l) : "") + "<span>" + (f.u ? "" : "cm") + "</span></label>"; }).join("") + "</div>" : "") +
+          (it.text || it.memo ? '<textarea rows="' + (it.text ? 2 : 1) + '" data-id="' + it.id + '" data-k="t" placeholder="' + esc(t(it.text || it.memo)) + '" aria-label="' + esc(t(it.q) + t([" 备注", " remark"])) + '">' + esc(v.t || "") + "</textarea>" : "") +
+          (it.hit ? '<div class="hit">' + esc(t(it.hit)) + "</div>" : "") + '<div class="res" id="res-' + it.id + '"></div></div>';
+      }).join("") + "</section>";
+    }).join("");
+    $("copy").textContent = t(["复制全部", "Copy all"]); $("msg").textContent = ""; $("plain").hidden = true;
+    ITEMS.forEach(result); status();
+  }
+  function plain() {
+    return MEAS.map(function (g) {
+      var rows = g.items.map(function (it) {
+        var v = vals(it.id), p = [];
+        it.nums.forEach(function (f) { if (v[f.k]) p.push((f.l ? t(f.l) + " " : "") + v[f.k]); });
+        if (v.t && v.t.trim()) p.push(v.t.trim());
+        return p.length ? t(it.q) + t(["：", ": "]) + p.join(t(["，", ", "])) : "";
+      }).filter(Boolean);
+      return rows.length ? t(["【", "["]) + t(g.room) + t(["】", "]"]) + "\n" + rows.join("\n") : "";
+    }).filter(Boolean).join("\n\n");
+  }
+  document.addEventListener("input", function (e) {
+    var id = e.target.getAttribute("data-id"), it = ITEMS.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    var v = Object.assign({}, vals(id)), k = e.target.getAttribute("data-k");
+    if (e.target.value === "") delete v[k]; else v[k] = e.target.value.slice(0, 2000);
+    MV[id] = v;
+    try { localStorage.setItem(KEY, JSON.stringify(MV)); canSave = true; } catch (err) { canSave = false; }
+    result(it); status();
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-lang")) { lang = b.getAttribute("data-lang"); try { localStorage.setItem(KEY + "-lang", lang); } catch (err) {} build(); }
+    else if (b.id === "must") { must = !must; try { localStorage.setItem(KEY + "-must", must ? "1" : "0"); } catch (err) {} status(); }
+    else if (b.hasAttribute("data-room")) $("room-" + b.getAttribute("data-room")).scrollIntoView({ block: "start" });
+    else if (b.id === "copy") {
+      var s = plain(), show = function () { $("plain").hidden = false; $("plain").value = s; $("plain").select(); $("msg").textContent = t(["自动复制不了，长按下面的文字全选复制", "Couldn't copy by itself: select the text below and copy it"]); };
+      if (!s) { $("msg").textContent = t(["还没填数字", "Nothing filled in yet"]); return; }
+      try { navigator.clipboard.writeText(s).then(function () { $("msg").textContent = t(["已复制，贴到聊天里就行", "Copied; paste it into the chat"]); }, show); } catch (err) { show(); }
+    }
+  });
+  build();
+})();
+</script>
+</body>
+</html>
