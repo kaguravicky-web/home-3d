@@ -54,6 +54,11 @@ textarea{width:100%;resize:vertical;line-height:1.5;display:block}
 .res{display:flex;flex-wrap:wrap;gap:6px}.res:empty{display:none}
 .res span{font-size:13px;font-weight:700;border-radius:4px;padding:2px 8px;background:var(--sunk);color:var(--ink-2)}
 .res .ok{background:var(--good-bg);color:var(--good)}.res .warn{background:var(--est-bg);color:var(--est-ink)}.res .bad{background:var(--bad-bg);color:var(--bad)}.res .info{background:var(--accent-soft);color:var(--accent)}
+.bag{gap:0}
+.bt{font-weight:700;padding-bottom:4px}
+.ck{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.ck input{width:22px;height:22px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--accent)}
+.ck input:checked+span{color:var(--muted);text-decoration:line-through}
 .only .mi:not(.must){display:none}
 .copy{display:grid;gap:10px;justify-items:start;font-size:14px;color:var(--ink-2)}
 .copy button{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:700;font-size:15px;padding-inline:22px}
@@ -289,6 +294,21 @@ textarea{width:100%;resize:vertical;line-height:1.5;display:block}
         { id: "x1", opt: 1, q: ["其他发现", "Anything else"], text: ["柱子、管道、墙不平、哪里有划痕", "columns, pipes, uneven walls, scratches"] }
       ] }
   ];
+  // things to bring / to order: tick boxes, kept like the numbers (id "bag") but not counted as measurements
+  var BAG = [
+    { l: ["量尺寸", "For measuring"], c: [["tape", "5 米卷尺", "5 m tape measure"], ["mask", "美纹纸胶带（贴出沙发 180×100）", "Masking tape (mark out the 180×100 sofa)"], ["step", "小梯子", "Step stool"], ["chg", "手机充电器（顺便试插座）", "Phone charger (tests the sockets too)"], ["pwr", "充电宝", "Power bank"], ["pen", "笔和纸", "Pen and paper"]] },
+    { l: ["散味", "Airing the place"], c: [["fan", "风扇", "Fan"], ["ext", "拖线板", "Extension lead"], ["coal", "木炭包 25 包左右（剩下的别拆）", "Charcoal bags, about 25 (keep the rest sealed)"]] },
+    { l: ["其他", "Other"], c: [["slip", "拖鞋", "Slippers"], ["sci", "剪刀", "Scissors"], ["key", "钥匙和门卡", "Keys and access card"]] },
+    { l: ["RedMart 送到新房子", "RedMart, delivered to the new place"], c: [["wc", "厕所纸", "Toilet paper"], ["tis", "纸巾", "Tissues"], ["soap", "洗手液", "Hand soap"], ["bin", "垃圾袋", "Bin bags"], ["wipe", "湿纸巾", "Wet wipes"], ["rag", "抹布", "Cloths"], ["spray", "多用途清洁剂", "All-purpose cleaner"], ["water", "瓶装水", "Bottled water"]] }
+  ];
+  function bagCount() { var d = 0, n = 0, v = vals("bag"); BAG.forEach(function (b) { b.c.forEach(function (c) { n++; if (v[c[0]]) d++; }); }); return [d, n]; }
+  function bagHtml() {
+    var v = vals("bag");
+    return '<section class="room" id="room-bag"><h2>' + esc(t(["要带的东西", "What to bring"])) + "</h2>" + BAG.map(function (b) {
+      return '<div class="mi bag"><div class="bt">' + esc(t(b.l)) + "</div>" + b.c.map(function (c) {
+        return '<label class="ck"><input type="checkbox" data-bag="' + c[0] + '"' + (v[c[0]] ? " checked" : "") + "><span>" + esc(lang === "en" ? c[2] : c[1]) + "</span></label>"; }).join("") + "</div>";
+    }).join("") + '<div class="mi bag"><textarea rows="2" data-bag="t" placeholder="' + esc(t(["还要带什么，自己写在这里", "Anything else to bring"])) + '" aria-label="' + esc(t(["还要带什么", "Anything else to bring"])) + '">' + esc(v.t || "") + "</textarea></div></section>";
+  }
   MEAS.forEach(function (g) { g.items.forEach(function (it) {
     ITEMS.push(it); it.nums = [];
     if (it.g) it.g.rows.forEach(function (r) { it.g.cols.forEach(function (c) { it.nums.push({ k: r.k + c.k, l: [0, 1].map(function (i) { return r.l[i] + " " + c.l[i]; }) }); }); });
@@ -309,6 +329,8 @@ textarea{width:100%;resize:vertical;line-height:1.5;display:block}
     el.textContent = t(["已量 ", "Measured "]) + a[0] + " / " + a[1] + " · " + t(canSave ? ["数字只存在这台手机的这个浏览器里。量完按最下面的「复制全部」，贴到聊天里给我。", "Kept only in this browser on this phone. When done, use “Copy all” at the bottom and paste it into the chat."]
       : ["这个浏览器存不了（可能开了无痕模式），请换普通窗口打开。", "This browser can't keep the values (private mode?). Open the page in a normal window."]);
     $("must").textContent = t(["只看必量 ", "Must only "]) + m[0] + "/" + m[1]; $("must").setAttribute("aria-pressed", String(must)); $("list").classList.toggle("only", must);
+    var bc = bagCount(); $("chip-bag").textContent = t(["要带 ", "Bring "]) + bc[0] + "/" + bc[1]; $("chip-bag").classList.toggle("done", bc[0] === bc[1]);
+    $("chip-bag").hidden = must; $("room-bag").hidden = must;
     MEAS.forEach(function (g) {
       var b = $("chip-" + g.id), c = count(g.items, must), none = must && !g.items.some(function (it) { return it.must; });
       b.textContent = t(g.chip) + (c[1] ? " " + c[0] + "/" + c[1] : ""); b.classList.toggle("done", c[1] > 0 && c[0] === c[1]);
@@ -329,8 +351,8 @@ textarea{width:100%;resize:vertical;line-height:1.5;display:block}
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     $("h1").textContent = t(["C2 - 量尺寸", "C2 - Measuring"]); $("lede").textContent = t(MEAS_LEDE);
     Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
-    $("bar").innerHTML = '<button type="button" class="must" id="must"></button>' + MEAS.map(function (g) { return '<button type="button" id="chip-' + g.id + '" data-room="' + g.id + '"></button>'; }).join("");
-    $("list").innerHTML = MEAS.map(function (g) {
+    $("bar").innerHTML = '<button type="button" class="must" id="must"></button><button type="button" id="chip-bag" data-room="bag"></button>' + MEAS.map(function (g) { return '<button type="button" id="chip-' + g.id + '" data-room="' + g.id + '"></button>'; }).join("");
+    $("list").innerHTML = bagHtml() + MEAS.map(function (g) {
       var n = 0;
       return '<section class="room" id="room-' + g.id + '"><h2>' + esc(t(g.room)) + "</h2>" + (g.note ? '<p class="note">' + esc(t(g.note)) + "</p>" : "") + g.items.map(function (it) {
         var v = vals(it.id); n++;
@@ -359,14 +381,20 @@ textarea{width:100%;resize:vertical;line-height:1.5;display:block}
       return rows.length ? t(["【", "["]) + t(g.room) + t(["】", "]"]) + "\n" + rows.join("\n") : "";
     }).filter(Boolean).join("\n\n");
   }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(MV)); canSave = true; } catch (err) { canSave = false; } }
   document.addEventListener("input", function (e) {
+    var bk = e.target.getAttribute("data-bag");
+    if (bk) {
+      var bv = Object.assign({}, vals("bag")), on = e.target.type === "checkbox" ? e.target.checked && "1" : e.target.value.slice(0, 2000);
+      if (on) bv[bk] = on; else delete bv[bk];
+      MV.bag = bv; save(); status(); return;
+    }
     var id = e.target.getAttribute("data-id"), it = ITEMS.filter(function (x) { return x.id === id; })[0];
     if (!it) return;
     var v = Object.assign({}, vals(id)), k = e.target.getAttribute("data-k");
     if (e.target.value === "") delete v[k]; else v[k] = e.target.value.slice(0, 2000);
     MV[id] = v;
-    try { localStorage.setItem(KEY, JSON.stringify(MV)); canSave = true; } catch (err) { canSave = false; }
-    result(it); status();
+    save(); result(it); status();
   });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button");
